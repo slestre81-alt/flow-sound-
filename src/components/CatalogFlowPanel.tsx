@@ -1,3 +1,4 @@
+import {CompletePack} from './CompletePack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -539,10 +540,10 @@ export function CatalogFlowPanel({
     let outOfWindowCount = 0;
     for (const f of finals) {
       const ev = (f.eventId ?? f.category) as SoundEventId;
-      if (coreEventIds.has(ev)) filledCoreEvents.add(ev);
+      if (coreEventIds.has(ev) && finals.filter(other=>(other.eventId??other.category)===ev).length>=SOUND_EVENT_MAP[ev].variantCount) filledCoreEvents.add(ev);
       if (f.autoCurated) autoFilledCount++;
       const cand = candidatesById.get(f.candidateId);
-      const isGame = cand ? isGameAudioCandidate(cand) : !f.isStockFallback;
+      const isGame = isGameAudioCandidate(cand??f);
       if (isGame) gameAudioCount++;
       else stockCount++;
       if (f.familyStatus === 'out_of_family') outOfFamilyCount++;
@@ -561,7 +562,7 @@ export function CatalogFlowPanel({
       outOfFamilyCount: autoCuratorReport?.outOfFamilyCount ?? outOfFamilyCount,
       outOfWindowCount: autoCuratorReport?.outOfWindowCount ?? outOfWindowCount,
       microObjectCount: autoCuratorReport?.microDistinctObjectCount ?? microObjects.size,
-      missingEvents: autoCuratorReport?.missingEventIds ?? missingEvents,
+      missingEvents,
     };
   }, [autoCuratorReport, candidatesById, finals]);
 
@@ -740,9 +741,9 @@ export function CatalogFlowPanel({
       await onStateMutated();
       const rep = data.report as AutoCuratorThemeReport | undefined;
       onNotify({
-        tone: 'success',
-        text: `Tema otomatik kuruldu: ${rep?.autoFilledCount ?? 0} slot dolduruldu, ${rep?.missingEventIds?.length ?? 0} eksik.`,
-        detail: `Oyun sesi: ${rep?.gameAudioCount ?? 0} · Stok: ${rep?.stockCount ?? 0} · Aile dışı: ${rep?.outOfFamilyCount ?? 0}`,
+        tone: data.failures?.length?'error':'success',
+        text: `${data.failures?.length?data.failures.length+' işleme hatası. ':''}Aday seçimi: ${rep?.autoFilledCount ?? 0} slot dolduruldu, ${rep?.missingEventIds?.length ?? 0} eksik.`,
+        detail: data.failures?.[0] || `Oyun sesi: ${rep?.gameAudioCount ?? 0} · Stok / sentez: ${rep?.stockCount ?? 0} · Aile dışı: ${rep?.outOfFamilyCount ?? 0}`,
       });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Otomatik küratör hatası.');
@@ -994,6 +995,7 @@ export function CatalogFlowPanel({
 
   return (
     <div className="space-y-4">
+      <CompletePack key={gameCode} game={gameCode} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning}/>
       {/* Scan Bar & Adapter Telemetry */}
       <div className="rounded-lg border border-[#212633] bg-[#12151C] px-4 py-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1236,7 +1238,7 @@ export function CatalogFlowPanel({
             oyun sesi: <strong className="text-[#4ADE80]">{themeSummary.gameAudioCount}</strong>
           </span>
           <span>
-            stok: <strong className="text-[#E0B36B]">{themeSummary.stockCount}</strong>
+            stok / sentez: <strong className="text-[#E0B36B]">{themeSummary.stockCount}</strong>
           </span>
           <span>
             aile dışı:{' '}
@@ -2149,6 +2151,7 @@ export function CatalogFlowPanel({
 
           {allCandidatesExpanded && (
             <div className="space-y-4">
+      <CompletePack key={gameCode} game={gameCode} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning}/>
               {/* Filter Strip + Keyboard Shortcuts Legend */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">

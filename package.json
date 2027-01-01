@@ -1,16 +1,16 @@
 {
-  "name": "react-example",
+  "name": "flow-sound-curator",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "start": "node server.ts",
+    "start": "tsx server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/shared/rules.test.ts src/server/audioPipeline.test.ts && vitest run"
+    "test": "tsx --test src/shared/rules.test.ts src/server/audioPipeline.test.ts src/server/effects.test.ts && vitest run"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -37,7 +37,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "autoprefixer": "^10.4.21",
-    "esbuild": "^0.25.0",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "playwright": "^1.66.0",
     "tailwindcss": "^4.3.3",

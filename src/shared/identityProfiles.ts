@@ -364,4 +364,5 @@ export const GAME_AUDIO_IDENTITY_PROFILES: Record<GameCode, GameAudioIdentityPro
   },
 };
 
+Reflect.deleteProperty(GAME_AUDIO_IDENTITY_PROFILES,'paper');
 export const GAME_AUDIO_IDENTITY_LIST = Object.values(GAME_AUDIO_IDENTITY_PROFILES);

@@ -2207,7 +2207,6 @@ function buildManualGateRecords(gameCode: GameCode): UnreachableSourceRecord[] {
 
 export const ALL_V5_ADAPTERS: CatalogAdapterId[] = [
   'sounddb',
-  'archive_org',
   'myinstants',
   'soundboards_101',
   'fandom_wiki',
@@ -2441,7 +2440,7 @@ export async function harvestCatalogAdapters(
   adapterStats: CatalogAdapterStats[];
 }> {
   const res = await runCatalogV5Scan(gameCode, {
-    adapters: options.adapters ?? ['archive_org', 'myinstants', 'soundboards_101', 'fandom_wiki', 'wikimedia'],
+    adapters: options.adapters ?? ['myinstants', 'soundboards_101', 'fandom_wiki', 'wikimedia'],
     maxPerAdapter: 6,
     existingIds: options.existingIds,
     existingUrls: options.existingUrls,

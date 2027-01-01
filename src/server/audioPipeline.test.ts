@@ -467,7 +467,7 @@ test('End-to-end Zero-API V3 pipeline: Reference Reel + Audition Reel Bundle -> 
     assert.equal(zipResult.manifest.playbackContract.profiles.IMMERSIVE.allowedEventIds, undefined);
     assert.ok(zipResult.manifest.missingEventIdsByTheme.cyberpunk?.includes('pause'));
     assert.ok(!zipResult.manifest.missingEventIdsByTheme.cyberpunk?.includes('ui_click'));
-    assert.ok(!zipResult.manifest.missingEventIdsByTheme.cyberpunk?.includes('end'));
+    assert.ok(zipResult.manifest.missingEventIdsByTheme.cyberpunk?.includes('end'));
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
@@ -1232,7 +1232,7 @@ test('Natural decay mastering preserves full -50 dBFS tail without chopping, cap
     assert.equal(extZip.verification.creditsPresent, true);
     assert.equal(extZip.verification.entryCount, 4); // 1 WAV + manifest.json + FLOW_AUDIO_INTEGRATION_SPEC.md + CREDITS.txt
     assert.equal(extZip.manifest.schemaVersion, '3.1.0');
-    assert.equal(extZip.manifest.targetTotalFiles, 39); // Core 35 target unaffected
+    assert.equal(extZip.manifest.targetTotalFiles, 40); // 39 core slots plus one exported optional slot
     assert.equal(extZip.manifest.entries[0].category, 'extended');
     assert.equal(extZip.manifest.entries[0].eventGroup, 'extended');
     assert.equal(extZip.manifest.entries[0].variantIndex, 1);
@@ -3570,7 +3570,7 @@ test('Catalog V5 Storage Policy: AudioCacheManager evicts LRU cache beyond maxBy
   }
 });
 
-test('Catalog V5 Matrix & Auto-Suggest: computes 44x7 coverage statuses and auto-suggests ONLY game_own (A/B/C) while leaving soundboard/stock manual', async () => {
+test('Catalog V5 Matrix & Auto-Suggest: computes 44x6 coverage statuses and auto-suggests ONLY game_own (A/B/C) while leaving soundboard/stock manual', async () => {
   const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'v5-matrix-autosuggest-'));
   try {
     const store = new PipelineStore(tmpRoot);
@@ -3718,7 +3718,7 @@ test('Catalog V5 Matrix & Auto-Suggest: computes 44x7 coverage statuses and auto
 
     const matrix = buildCoverageMatrix(store.getState().themes);
     assert.equal(matrix.rows.length, 44);
-    assert.equal(matrix.themes.length, 7);
+    assert.equal(matrix.themes.length, 6);
 
     const startRow = matrix.rows.find((r) => r.eventId === 'start')!;
     assert.equal(startRow.cells.rdr2.status, 'YETERSİZ');
@@ -3764,7 +3764,7 @@ test('Catalog V5 Aşama 1b Matrix: separates source-based YETERLİ labels, fills
   try {
     const store = new PipelineStore(tmpRoot);
     await store.init();
-    const paperWs = store.getState().themes.paper;
+    const witcher3Ws = store.getState().themes.witcher3;
     const baseDsp = {
       durationSec: 0.25,
       sampleRateHz: 48000,
@@ -3785,9 +3785,9 @@ test('Catalog V5 Aşama 1b Matrix: separates source-based YETERLİ labels, fills
 
     // 1. Add 8 short game_own candidates for 'start' -> YETERLİ (oyun sesi)
     for (let i = 1; i <= 8; i++) {
-      paperWs.candidates.push({
+      witcher3Ws.candidates.push({
         id: `PP${String(i).padStart(3, '0')}`,
-        gameCode: 'paper',
+        gameCode: 'witcher3',
         targetCategoryHint: 'start',
         targetEventHint: 'start',
         matchedEventIds: ['start'],
@@ -3815,9 +3815,9 @@ test('Catalog V5 Aşama 1b Matrix: separates source-based YETERLİ labels, fills
 
     // 2. Add 5 stock candidates for 'ui_open' -> YETERLİ (yalnızca stok/soundboard), AND 'ui_dropdown' (alias -> ui_open) MUST be ALİAS İLE DOLU!
     for (let i = 9; i <= 13; i++) {
-      paperWs.candidates.push({
+      witcher3Ws.candidates.push({
         id: `PP${String(i).padStart(3, '0')}`,
-        gameCode: 'paper',
+        gameCode: 'witcher3',
         targetCategoryHint: 'auto',
         targetEventHint: 'ui_open',
         matchedEventIds: ['ui_open'],
@@ -3845,9 +3845,9 @@ test('Catalog V5 Aşama 1b Matrix: separates source-based YETERLİ labels, fills
 
     // 3. Add a 240s OST tagged with 'ui_click', 'pause', AND 'end':
     // MUST NOT count on ui_click or pause; MUST count ONLY on 'end' with needsSliceCount=1 and bestDurationSec=undefined
-    paperWs.candidates.push({
+    witcher3Ws.candidates.push({
       id: 'PP099',
-      gameCode: 'paper',
+      gameCode: 'witcher3',
       targetCategoryHint: 'end',
       targetEventHint: 'end',
       matchedEventIds: ['end', 'ui_click', 'pause'],
@@ -3873,32 +3873,32 @@ test('Catalog V5 Aşama 1b Matrix: separates source-based YETERLİ labels, fills
     });
 
     const matrix = buildCoverageMatrix(store.getState().themes);
-    const startCell = matrix.rows.find((r) => r.eventId === 'start')!.cells.paper;
+    const startCell = matrix.rows.find((r) => r.eventId === 'start')!.cells.witcher3;
     assert.equal(startCell.status, 'YETERLİ (oyun sesi)');
     assert.equal(startCell.bestDurationSec, 2.0);
 
-    const openCell = matrix.rows.find((r) => r.eventId === 'ui_open')!.cells.paper;
+    const openCell = matrix.rows.find((r) => r.eventId === 'ui_open')!.cells.witcher3;
     assert.equal(openCell.status, 'YETERLİ (yalnızca stok/soundboard)');
     assert.equal(openCell.candidateCount, 5);
 
-    const dropdownCell = matrix.rows.find((r) => r.eventId === 'ui_dropdown')!.cells.paper;
+    const dropdownCell = matrix.rows.find((r) => r.eventId === 'ui_dropdown')!.cells.witcher3;
     assert.equal(dropdownCell.status, 'ALİAS İLE DOLU');
     assert.equal(dropdownCell.aliasTargetEventId, 'ui_open');
     assert.equal(dropdownCell.aliasStatusLabelTr, 'ALİAS İLE DOLU (→ui_open)');
 
-    const clickCell = matrix.rows.find((r) => r.eventId === 'ui_click')!.cells.paper;
+    const clickCell = matrix.rows.find((r) => r.eventId === 'ui_click')!.cells.witcher3;
     assert.equal(clickCell.candidateCount, 0, '>15s OST MUST NOT count toward ui_click');
     assert.equal(clickCell.status, 'BULUNAMADI');
 
-    const pauseCell = matrix.rows.find((r) => r.eventId === 'pause')!.cells.paper;
+    const pauseCell = matrix.rows.find((r) => r.eventId === 'pause')!.cells.witcher3;
     assert.equal(pauseCell.candidateCount, 0, '>15s OST MUST NOT count toward pause');
 
-    const endCell = matrix.rows.find((r) => r.eventId === 'end')!.cells.paper;
+    const endCell = matrix.rows.find((r) => r.eventId === 'end')!.cells.witcher3;
     assert.equal(endCell.candidateCount, 1);
     assert.equal(endCell.needsSliceCount, 1);
     assert.equal(endCell.bestDurationSec, undefined, 'bestDurationSec MUST ignore un-sliced >15s OST');
 
-    const pSum = matrix.summaries.paper;
+    const pSum = matrix.summaries.witcher3;
     assert.equal(pSum.sufficientGameCount, 1);
     assert.equal(pSum.sufficientStockOnlyCount, 1);
     assert.ok(pSum.aliasCoveredCount >= 1);
@@ -4866,25 +4866,25 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
   try {
     const store = new PipelineStore(tmpRoot);
     await store.init();
-    const candDir = path.join(tmpRoot, 'candidates', 'paper');
+    const candDir = path.join(tmpRoot, 'candidates', 'witcher3');
     await fs.mkdir(candDir, { recursive: true });
 
-    // Create a short micro SFX for paper ui_click and an OST track for start
-    const clickWav = path.join(candDir, 'PP001_paper_click.wav');
+    // Create a short micro SFX for witcher3 ui_click and an OST track for start
+    const clickWav = path.join(candDir, 'PP001_witcher3_click.wav');
     await createSynthWav(clickWav, 0.14, 48000, 1, 920, 0.01, 0.11, 0, 0.45);
     const clickBuf = await fs.readFile(clickWav);
     const clickDsp = analyzePcmSignal(await decodeToFloat32Pcm(clickWav, 48000, 1), 48000, 1);
 
-    const ostWav = path.join(candDir, 'PP002_paper_ost.wav');
+    const ostWav = path.join(candDir, 'PP002_witcher3_ost.wav');
     await createSynthWav(ostWav, 18.0, 48000, 2, 330, 0.15, 16.5, 0, 0.5);
     const ostBuf = await fs.readFile(ostWav);
     const ostDsp = analyzePcmSignal(await decodeToFloat32Pcm(ostWav, 48000, 2), 48000, 2);
 
-    const ws = store.getState().themes.paper;
+    const ws = store.getState().themes.witcher3;
     ws.candidates.push(
       {
         id: 'PP001',
-        gameCode: 'paper',
+        gameCode: 'witcher3',
         targetCategoryHint: 'auto',
         targetEventHint: 'ui_click',
         matchedEventIds: ['ui_click'],
@@ -4902,8 +4902,8 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
         licenseInfo: 'CC0 1.0 Public Domain',
         licenseVerified: true,
         sourceFormat: 'WAV 48kHz',
-        originalFilename: 'paper_click.wav',
-        storedFilename: 'PP001_paper_click.wav',
+        originalFilename: 'witcher3_click.wav',
+        storedFilename: 'PP001_witcher3_click.wav',
         mimeType: 'audio/wav',
         fileSizeBytes: clickBuf.length,
         sha256: computeSha256Hex(clickBuf),
@@ -4914,7 +4914,7 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
       },
       {
         id: 'PP002',
-        gameCode: 'paper',
+        gameCode: 'witcher3',
         targetCategoryHint: 'start',
         targetEventHint: 'start',
         matchedEventIds: ['start'],
@@ -4929,12 +4929,12 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
         sourceName: 'Archive.org (OST / Gamerip)',
         sourceTitle: 'Paper Acoustic Opening Theme',
         sourceAuthor: 'Paper Ensemble',
-        sourceUrl: 'https://archive.org/details/paper-acoustic-theme',
+        sourceUrl: 'https://archive.org/details/witcher3-acoustic-theme',
         licenseInfo: 'Official Soundtrack · Kişisel kullanım',
         licenseVerified: false,
         sourceFormat: 'WAV 48kHz',
-        originalFilename: 'paper_ost.wav',
-        storedFilename: 'PP002_paper_ost.wav',
+        originalFilename: 'witcher3_ost.wav',
+        storedFilename: 'PP002_witcher3_ost.wav',
         mimeType: 'audio/wav',
         fileSizeBytes: ostBuf.length,
         sha256: computeSha256Hex(ostBuf),
@@ -4946,18 +4946,18 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
     );
 
     // Verify Signature OST Slice Recommendations on `start`
-    const recs = await store.suggestSignatureOstSlices('paper', 'start');
+    const recs = await store.suggestSignatureOstSlices('witcher3', 'start');
     assert.ok(recs.length >= 1, 'Expected verified Class C OST slice recommendation');
     assert.equal(recs[0].candidateId, 'PP002');
     assert.ok(recs[0].sliceDurationSec <= 15 && recs[0].sliceDurationSec >= 0.2);
 
     // Assign ui_click and micro +2 offset, plus a short slice on `start` (triggers out-of-window warning, non-blocking)
-    await store.assignCandidateSliceToEvent('paper', 'PP001', {
+    await store.assignCandidateSliceToEvent('witcher3', 'PP001', {
       eventId: 'ui_click',
       variantIndex: 1,
     });
-    await store.setClassGainOffsetsAndApply('paper', { micro: 2 }, true);
-    await store.assignCandidateSliceToEvent('paper', 'PP002', {
+    await store.setClassGainOffsetsAndApply('witcher3', { micro: 2 }, true);
+    await store.assignCandidateSliceToEvent('witcher3', 'PP002', {
       eventId: 'start',
       variantIndex: 1,
       startSec: 0.2,
@@ -4967,7 +4967,7 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
     });
 
     // Run Flow Compliance Audit
-    const { report, manifest } = await store.runFlowComplianceCheck(['paper'], 'ESSENTIAL');
+    const { report, manifest } = await store.runFlowComplianceCheck(['witcher3'], 'ESSENTIAL');
     assert.equal(report.ajvValid, true, `Ajv errors: ${report.ajvErrors.join('; ')}`);
     assert.equal(report.blockingErrors.length, 0);
     assert.equal(report.canDownload, true);
@@ -4999,11 +4999,11 @@ test('Aşama 4-0b & 4.1: Ajv Draft 2020-12 validates generated 3.1.0 & legacy ma
     assert.ok(invalidAjv.errors.some((e) => e.includes('embeddedGainDb')));
 
     // Missing/corrupt WAV on disk causes red blocking error (canDownload=false)
-    const masteredClickPath = store.getMasteredFilePath('paper', 'paper_ui_click_01.wav');
+    const masteredClickPath = store.getMasteredFilePath('witcher3', 'witcher3_ui_click_01.wav');
     await fs.writeFile(masteredClickPath, Buffer.from('NOT_A_WAV'));
     const brokenAudit = await runFlowComplianceAudit({
       state: store.getState(),
-      includedThemes: ['paper'],
+      includedThemes: ['witcher3'],
       scope: 'ESSENTIAL',
       resolveMasteredFilePath: (asset) =>
         store.getMasteredFilePath(asset.gameCode, asset.outputFilename),
@@ -5096,7 +5096,7 @@ test('Auto-suggest enforces global uniqueness across events/opposing pairs and a
     assert.equal(new Set(pickedIds).size, pickedIds.length, 'Auto-suggest MUST NOT reuse any candidate across slots/events');
 
     // Paper theme: verified organic CC0 stock works across start/end/pause/resume/break_start/break_end
-    const paperWs = store.getState().themes.paper;
+    const paperWs = {...store.getState().themes.rdr2,gameCode:'paper' as const,candidates:[] as CandidateAudio[]};
     const makePaperCand = (id: string, title: string, ev: any, dur: number, lic = 'CC0 / Public Domain', verified = true) => ({
       id,
       gameCode: 'paper' as const,

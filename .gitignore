@@ -1,7 +1,6 @@
-node_modules
-dist
-.DS_Store
-*.local
-.env
-data/workspace
-.playwright-cli
+data/
+node_modules/
+dist/
+packs/
+*.zip
+.env*

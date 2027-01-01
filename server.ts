@@ -1,3 +1,4 @@
+import AdmZip from 'adm-zip';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import express from 'express';
@@ -30,10 +31,10 @@ import { buildManifestObject } from './src/server/zipPackager';
 
 const VALID_CATALOG_ADAPTERS = new Set<CatalogAdapterId>(ALL_V5_ADAPTERS);
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT)||3000;
 
 function isValidGameCode(value: unknown): value is GameCode {
-  return typeof value === 'string' && value in GAME_THEME_MAP;
+  return typeof value === 'string' && Object.hasOwn(GAME_THEME_MAP,value);
 }
 
 function isValidSourcePreference(value: unknown): value is SourcePreference {
@@ -73,6 +74,51 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
+  });
+
+  let busy=false;
+  app.use('/api',(req,res,next)=>{
+    if(req.method!=='GET'&&req.headers.origin&&!['http://'+req.headers.host,'https://'+req.headers.host].includes(req.headers.origin)){
+      res.status(403).json({error:'İstek kaynağı geçersiz.'});return;
+    }
+    if(req.query.gameCode!==undefined&&!isValidGameCode(req.query.gameCode)){
+      res.status(400).json({error:'Geçersiz oyun kodu'});return;
+    }
+    if(busy && req.method!=='GET' && req.path!=='/jobs/cancel'){
+      res.status(409).json({error:'Paket hazırlanıyor. Lütfen bekle.'});return;
+    }
+    next();
+  });
+  app.post('/api/themes/:gameCode/complete',async(req,res)=>{
+    const game=req.params.gameCode, scope=req.body?.scope;
+    if(!isValidGameCode(game)||!isValidScope(scope)){res.status(400).json({error:'Tema veya kapsam geçersiz.'});return;}
+    busy=true;
+    const warnings:string[]=[];
+    try{
+      let discovered=0,events=0,selected=0;
+      let references:string[]=[];
+      if(req.body?.research===true){
+        try{
+          const search=await pipelineStore.runResearch(game,'original',5);
+          discovered=search.discoveredCount;
+          const catalog=pipelineStore.getState().themes[game].discoveredEvents??[];
+          references=catalog.filter(entry=>entry.tags?.includes('metadata_only')).map(entry=>entry.eventName);
+          events=catalog.length-references.length;
+          if(!discovered)warnings.push('Yeni ses bulunamadı. Kayıtlı kaynaklar ve yerel efektler kullanıldı.');
+        }catch(e){
+          if(e instanceof Error && /iptal/i.test(e.message))throw e;
+          warnings.push('Kaynak taraması tamamlanamadı.');
+        }
+      }
+      if(pipelineStore.getState().themes[game].candidates.length){
+        const result=await pipelineStore.autoCurateTheme(game,{mode:'fill_empty',gameOnlyMode:true,skipReels:true,scope});
+        selected=result.report.autoFilledCount;
+        warnings.push(...result.failures);
+      }
+      const result=await pipelineStore.completeEffects(game,scope);
+      res.json({...result,discovered,events,selected,warnings,references});
+    }catch(err){res.status(500).json({error:err instanceof Error?err.message:'Paket oluşturulamadı'});}
+    finally{busy=false;}
   });
 
   // 1. State, Theme Specs, Identity Profiles, & 35-Event Taxonomy
@@ -1260,6 +1306,18 @@ async function startServer() {
         });
         return;
       }
+      if(verification.entryCount>200){
+        const bundle=new AdmZip();
+        const games=Array.isArray(target)?target:target?[target]:GAME_THEMES.map(t=>t.code);
+        for(const code of games){
+          if(!pipelineStore.getState().themes[code].finals.length)continue;
+          const pack=await pipelineStore.exportZip(code,scope);
+          if(!pack.verification.valid)throw Error(pack.verification.issues.join(', '));
+          bundle.addFile(code+'.zip',pack.buffer);
+        }
+        bundle.addFile('OKU.txt',Buffer.from('Bu arşivi açın ve içindeki tema ZIP dosyalarını Flow’a ayrı ayrı aktarın.'));
+        res.attachment('Flow-temalar-once-ac.zip').send(bundle.toBuffer());return;
+      }
       const singleTheme = Array.isArray(target)
         ? target.length === 1
           ? target[0]
@@ -1420,7 +1478,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
     console.log(`Flow AI Sound Curator V3 (Zero-API) listening on http://localhost:${PORT}`);
   });
 }

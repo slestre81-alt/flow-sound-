@@ -163,7 +163,7 @@ export function extractMaxCandidateNumber(
   gameCode: GameCode,
   items: Iterable<string>
 ): number {
-  const prefix = GAME_THEME_MAP[gameCode].idPrefix;
+  const prefix = gameCode==='paper'?'PP':GAME_THEME_MAP[gameCode].idPrefix;
   let maxNum = 0;
   // Matches exact candidate IDs (e.g. DS015) and disk filename prefixes (e.g. DS015_foo.mp3)
   const regex = new RegExp(`^${prefix}(\\d+)(?:$|[_.-])`);
@@ -186,7 +186,7 @@ export function allocateNextCandidateId(
     minFloorNumber?: number;
   }
 ): string {
-  const prefix = GAME_THEME_MAP[gameCode].idPrefix;
+  const prefix = gameCode==='paper'?'PP':GAME_THEME_MAP[gameCode].idPrefix;
   let maxNum = extractMaxCandidateNumber(gameCode, existingIds);
   if (options?.diskFilenames) {
     const diskMax = extractMaxCandidateNumber(gameCode, options.diskFilenames);

@@ -219,7 +219,7 @@ export function buildManifestObject(
     }
     missingEventIdsByTheme[gc] = scopeEvents
       .map((ev) => ev.id)
-      .filter((evId) => !presentEvents.has(evId));
+      .filter(evId=>!presentEvents.has(evId)||Array.from({length:SOUND_EVENT_MAP[evId].variantCount},(_,i)=>i+1).some(n=>!finals.some(f=>f.gameCode===gc&&(f.eventId??f.category)===evId&&f.slotIndex===n)));
   }
 
   const targetFilesPerTheme = CURATION_SCOPES[scope].targetFileCountPerTheme;
@@ -237,10 +237,10 @@ export function buildManifestObject(
     packVersion: '3.1.0',
     generatedAt: new Date().toISOString(),
     engine: 'Flow AI Sound Curator V3 (Zero-API AAA Identity Edition)',
-    analysisMode: 'external-gemini-playground-neon',
+    analysisMode: finals.some(f=>f.neonAnalysis.batchId==='local-fx')?'local-fx-mixed':'external-gemini-playground-neon',
     scope,
     totalFiles: entries.length,
-    targetTotalFiles: targetFilesPerTheme * themeCount,
+    targetTotalFiles: targetFilesPerTheme * themeCount + entries.filter(e=>SOUND_EVENT_MAP[e.eventId].optional).length,
     missingEventIdsByTheme,
     licensingSummary: {
       totalEntries: entries.length,
@@ -405,6 +405,7 @@ export async function buildAndVerifyZipArchive(
     const filePath = resolveMasteredFilePath(asset);
     const wavData = await fs.readFile(filePath);
     const sha256 = computeSha256Hex(wavData);
+    if(asset.sha256 && asset.sha256!==sha256)throw Error(asset.outputFilename+' kayıtlı dosyayla eşleşmiyor.');
     hydratedFinals.push({ ...asset, sha256 });
     zip.addFile(asset.relativeZipPath, wavData);
   }

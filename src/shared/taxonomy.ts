@@ -971,7 +971,7 @@ export const FLOW_PLAYBACK_PROFILES: Record<
 };
 
 export function isValidSoundEventId(value: unknown): value is SoundEventId {
-  return typeof value === 'string' && value in SOUND_EVENT_MAP;
+  return typeof value === 'string' && Object.hasOwn(SOUND_EVENT_MAP,value);
 }
 
 export function getScopeEvents(

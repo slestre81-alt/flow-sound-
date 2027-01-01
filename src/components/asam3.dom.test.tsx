@@ -709,9 +709,9 @@ describe('Aşama 4 ve 4-0 DOM bileşen doğrulamaları', () => {
       '/api/export/zip?themes=cyberpunk&scope=PREMIUM'
     );
 
-    // Toggle Paper theme checkbox and re-audit with blocking error
+    // Toggle Red Dead Redemption 2 theme checkbox and re-audit with blocking error
     returnBlocking = true;
-    fireEvent.click(screen.getByRole('checkbox', { name: /Paper/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Red Dead Redemption 2/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/İndirmeyi Engelleyen Hatalar \(1\)/i)).toBeInTheDocument();
@@ -720,7 +720,7 @@ describe('Aşama 4 ve 4-0 DOM bileşen doğrulamaları', () => {
     expect(disabledBtn).toBeDisabled();
   });
 
-  it('RestoreBackupModal, localAutoBackup klasör yazımı ve Paper primary_organic rozeti', async () => {
+  it('RestoreBackupModal, localAutoBackup klasör yazımı ve Red Dead Redemption 2 primary_organic rozeti', async () => {
     const onRestoreIdb = vi.fn().mockResolvedValue(undefined);
     const onRestoreJson = vi.fn().mockResolvedValue(undefined);
     const onRestoreZip = vi.fn().mockResolvedValue(undefined);

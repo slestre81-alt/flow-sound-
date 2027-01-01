@@ -1,3 +1,5 @@
+> Önceki sürüme ait arşiv belgesidir. Güncel kullanım için README.md dosyasına bakın.
+
 # Game Audio Identity Profiles (AAA Forensic Specifications)
 
 Her oyun teması yüzeysel atmosfer etiketleri yerine **enstrüman/malzeme, transient profili, tını & doku, frekans dengesi, armonik yapı, sönümleme/yankı, menü etkileşim dili, görev/odak karakteri, çapraz oyun ayrımı ve yasaklı jenerik sesler** üzerinden adli düzeyde tanımlanmıştır (`src/shared/identityProfiles.ts`).

@@ -1,3 +1,5 @@
+> Önceki sürüme ait arşiv belgesidir. Güncel kullanım için README.md dosyasına bakın.
+
 # Reference-Based Curation & Authenticity Matching Report
 
 ## 1. Mimari İlke: Referans Önce, Kural Sonra

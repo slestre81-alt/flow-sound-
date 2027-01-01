@@ -896,7 +896,7 @@ export default function App() {
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#2B3140] bg-[#161A23] px-3 text-xs font-medium text-[#E8ECF2] hover:border-[#D99B38] whitespace-nowrap"
             >
               <Grid className="h-3.5 w-3.5 text-[#D99B38]" />
-              Matris (44×7)
+              Matris (44×6)
             </button>
 
             <button
@@ -951,10 +951,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* 7 Theme Tabs + Coverage Summary Strip */}
+        {/* 6 Theme Tabs + Coverage Summary Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1A1F2B] bg-[#0E1117] px-4 py-2 sm:px-6">
           <nav
-            aria-label="7 Oyun Teması"
+            aria-label="6 Oyun Teması"
             className="flex w-full min-w-0 items-center gap-1.5 overflow-x-auto sm:w-auto sm:flex-1"
           >
             {GAME_THEMES.map((theme) => {
@@ -1023,7 +1023,7 @@ export default function App() {
                   <div>
                     <div className="font-semibold text-[#F1C97A]">2. Seç &amp; Kesit Al</div>
                     <p className="mt-0.5 text-[#9AA4B8]">
-                      Kısa sesleri atayın; uzun OST&apos;leri Parça Seçici ile kırpın ve
+                      Yüklediğiniz kayıtları Parça Seçici ile kırpın ve
                       Simülatörde ses dengesini ayarlayın.
                     </p>
                   </div>

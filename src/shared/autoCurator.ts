@@ -549,6 +549,7 @@ export function planThemeAutoCuration(params: {
   existingFinals: FinalSoundAsset[];
   mode: AutoCuratorMode;
   gameOnlyMode?: boolean;
+  allowedEvents?:Set<SoundEventId>;
   skipCandidateIdsByEvent?: Partial<Record<SoundEventId, string[]>>;
 }): AutoCuratorPlanResult {
   const { gameCode, candidates, existingFinals, mode } = params;
@@ -608,6 +609,7 @@ export function planThemeAutoCuration(params: {
 
   // 1) Process opposing pairs first so they share the same object stem (or closest spectral centroid)!
   for (const [evA, evB] of OPPOSING_PAIR_DEFINITIONS) {
+    if(params.allowedEvents&&(!params.allowedEvents.has(evA)||!params.allowedEvents.has(evB)))continue;
     const skipA = new Set(params.skipCandidateIdsByEvent?.[evA] ?? []);
     const skipB = new Set(params.skipCandidateIdsByEvent?.[evB] ?? []);
     const needA = !keptSlotKeys.has(`${evA}:1`);
@@ -744,6 +746,7 @@ export function planThemeAutoCuration(params: {
 
   // 2) Fill all remaining core events & signature variant slots (respecting <= 4 micro/interaction object cap)
   for (const ev of CORE_SOUND_EVENTS) {
+    if(params.allowedEvents&&!params.allowedEvents.has(ev.id))continue;
     const skipEv = new Set(params.skipCandidateIdsByEvent?.[ev.id] ?? []);
     for (let s = 1; s <= ev.variantCount; s++) {
       const slotIndex = s as 1 | 2 | 3;

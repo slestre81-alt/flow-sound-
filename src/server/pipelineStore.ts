@@ -1,3 +1,4 @@
+import { renderEffect } from './themeEffects';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -2789,6 +2790,16 @@ export class PipelineStore {
         balance.effectiveClassBalanceDb;
       const cand = candidateMap.get(asset.candidateId);
 
+      if(asset.neonAnalysis.batchId==='local-fx'){
+        const output=this.getMasteredFilePath(gameCode,asset.outputFilename);
+        const tmp=output+'.'+crypto.randomUUID()+'.tmp';
+        try {
+          const fx=await renderEffect(gameCode,eventSpec,asset.slotIndex,tmp,workspace.classGainOffsetsDb?.[eventClass],asset.fxVariation);
+          await fs.rename(tmp,output);
+          updatedFinals.push({...fx,isLocked:asset.isLocked});
+        }finally{await fs.rm(tmp,{force:true});}
+        continue;
+      }
       if (!cand) {
         updatedFinals.push(asset);
         continue;
@@ -2959,8 +2970,10 @@ export class PipelineStore {
       includedThemes.map((gc) => [gc, this.themes[gc].classGainOffsetsDb])
     ) as Partial<Record<GameCode, Partial<Record<EventImportanceClass, number>>>>;
 
+    const selected=explicitScope?allFinals.filter(f=>getScopeEvents(scope,true).some(ev=>ev.id===(f.eventId??f.category))):allFinals;
+    if(!selected.length) throw Error('Bu kapsamda henüz ses yok.');
     const result = await buildAndVerifyZipArchive(
-      allFinals,
+      selected,
       (asset) => this.getMasteredFilePath(asset.gameCode, asset.outputFilename),
       undefined,
       { scope, includedThemes, classGainOffsetsByTheme }
@@ -5004,9 +5017,41 @@ export class PipelineStore {
    * Auto-curates a theme across all 35 core events (39 slots) using local DSP + rules (zero API).
    * Preserves locked slots always; preserves existing user slots when mode === 'fill_empty'.
    */
+  async completeEffects(gameCode:GameCode,scope:CurationScope) {
+    await this.init();
+    if(!Object.hasOwn(GAME_THEME_MAP,gameCode))throw Error('Geçersiz tema');
+    const ws=this.themes[gameCode];
+    const original=ws.finals;
+    const revision=JSON.stringify(original);
+    const staged:{tmp:string;dest:string;asset:FinalSoundAsset}[]=[];
+    const dir=resolveConfinedPath(this.masteredRoot,gameCode);
+    await fs.mkdir(dir,{recursive:true});
+    const staging=await fs.mkdtemp(path.join(dir,'.effects-'));
+    try{
+      for(const spec of getScopeEvents(scope,true)){
+        for(let index=1;index<=spec.variantCount;index++){
+          if(original.some(f=>(f.eventId??f.category)===spec.id&&f.slotIndex===index))continue;
+          const tmp=path.join(staging,spec.id+'-'+index+'.wav');
+          const asset=await renderEffect(gameCode,spec,index as 1|2|3,tmp,ws.classGainOffsetsDb?.[spec.importance]);
+          staged.push({tmp,dest:this.getMasteredFilePath(gameCode,asset.outputFilename),asset});
+        }
+      }
+      if(this.themes[gameCode]!==ws||JSON.stringify(ws.finals)!==revision)throw Error('Seçimler değişti, yeniden dene.');
+      for(const file of staged)await fs.rename(file.tmp,file.dest);
+      ws.finals=[...original,...staged.map(file=>file.asset)];
+      ws.selectedScope=scope;
+      ws.autoCuratorReport=undefined;
+      if(staged.length)ws.pass2Reel=null;
+      await this.persist();
+      this.emit('state',this.getState());
+      return {generated:staged.length,total:ws.finals.length};
+    }finally{await fs.rm(staging,{force:true,recursive:true});}
+  }
+
   async autoCurateTheme(
     gameCode: GameCode,
     options: {
+      scope?:CurationScope;
       mode?: 'fill_empty' | 'rebuild_all';
       gameOnlyMode?: boolean;
       skipReels?: boolean;
@@ -5046,17 +5091,15 @@ export class PipelineStore {
 
     const plan = planThemeAutoCuration({
       gameCode,
-      candidates: workspace.candidates,
+      allowedEvents:options.scope?new Set(getScopeEvents(options.scope,true).map(e=>e.id)):undefined,
+      candidates: workspace.candidates.filter(c=>c.gameCode===gameCode&&!c.isMetadataOnly),
       existingFinals: workspace.finals,
       mode,
       gameOnlyMode,
     });
 
-    // If rebuild_all, clear unlocked slots first so removed slots don't linger when no replacement exists
-    if (mode === 'rebuild_all') {
-      workspace.finals = workspace.finals.filter((f) => f.isLocked === true);
-    }
-
+    // Retain each previous WAV until its replacement passes mastering.
+    const failures:string[]=[];
     const candById = new Map(workspace.candidates.map((c) => [c.id, c]));
     let appliedCount = 0;
 
@@ -5092,8 +5135,8 @@ export class PipelineStore {
           res.asset.autoCurated = true;
         }
         appliedCount++;
-      } catch {
-        // Skip candidate if mastering fails
+      } catch (err) {
+        failures.push(slot.eventId+' '+slot.slotIndex+' · '+(err instanceof Error?err.message:String(err)));
       }
     }
 
@@ -5131,7 +5174,7 @@ export class PipelineStore {
       outOfWindowCount,
       microDistinctObjects: Array.from(microObjects),
       microDistinctObjectCount: microObjects.size,
-      missingEventIds: SOUND_EVENTS.filter((e) => !e.optional && !assignedEvents.has(e.id)).map((e) => e.id),
+      missingEventIds: SOUND_EVENTS.filter((e) => !e.optional && (!assignedEvents.has(e.id)||workspace.finals.filter(f=>(f.eventId??f.category)===e.id).length<e.variantCount)).map((e) => e.id),
     };
     workspace.autoCuratorReport = updatedReport;
 
@@ -5147,7 +5190,7 @@ export class PipelineStore {
 
     await this.persist();
     this.emit('state', this.getState());
-    return { report: updatedReport, finalsCount: workspace.finals.length };
+    return { report: updatedReport, finalsCount: workspace.finals.length, failures };
   }
 
   /**
@@ -5178,6 +5221,21 @@ export class PipelineStore {
       excludeCandidateIds: new Set([...usedIds, ...prevSkipped]),
     });
     const next = ranked.find((r) => !r.excluded);
+    if(!next && current?.neonAnalysis.batchId==='local-fx'){
+      const spec=SOUND_EVENT_MAP[eventId];
+      const dest=this.getMasteredFilePath(gameCode,current.outputFilename);
+      const tmp=dest+'.'+crypto.randomUUID()+'.tmp';
+      try {
+        const replacement=await renderEffect(gameCode,spec,slotIndex,tmp,workspace.classGainOffsetsDb?.[spec.importance],(current.fxVariation??0)+1);
+        if(current.isLocked||!workspace.finals.includes(current))throw Error('Seçim değişti.');
+        await fs.rename(tmp,dest);
+        workspace.finals=workspace.finals.map(f=>f===current?replacement:f);
+        workspace.pass2Reel=null;
+        await this.persist();
+        this.emit('state',this.getState());
+        return {asset:replacement,evaluation:null};
+      } finally {await fs.rm(tmp,{force:true});}
+    }
     if (!next) {
       throw new Error(`${eventId} için başka uygun benzersiz aday kalmadı.`);
     }

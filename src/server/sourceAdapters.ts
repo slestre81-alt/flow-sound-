@@ -238,7 +238,7 @@ export async function queryCyberpunkSoundDb(
           });
         }
 
-        if (!seenSoundIds.has(soundHashId)) {
+        if (!seenSoundIds.has(soundHashId) && !/music|song|radio|soundtrack|jingle|mus_/i.test([primaryEventName,bank,...tags].join(' '))) {
           seenSoundIds.add(soundHashId);
           previewQueue.push({
             soundHashId,
@@ -1981,7 +1981,7 @@ async function fetchVerifiedReferenceCandidates(
 
   for (const seed of seeds) {
     if (options.signal?.aborted) break;
-    if (!countsBySourceId[seed.sourceId]) {
+    if (seed.sourceClass!=='C' && !/song|music|guitar|jingle|ost\b/i.test(seed.title+' '+seed.audioUrl) && !countsBySourceId[seed.sourceId]) {
       countsBySourceId[seed.sourceId] = { ok: 0, fail: 0 };
     }
 
@@ -1995,10 +1995,10 @@ async function fetchVerifiedReferenceCandidates(
         soundsetOrBank: seed.soundsetOrBank,
         tags: [
           seed.sourceClass === 'B' ? 'class_b_gameplay_recording' : 'class_c_original_soundtrack',
-          'verified_reference_audio',
+          previewVerified?'audio_decoded':'metadata_only',
         ],
         mappedEventHint: seed.targetEventHint === 'auto' ? undefined : seed.targetEventHint,
-        previewAudioUrl: seed.audioUrl,
+        previewAudioUrl: previewVerified?seed.audioUrl:undefined,
         previewVerified,
         gameVersion: seed.gameVersion,
         originNote: 'original_game_event',
@@ -2006,6 +2006,13 @@ async function fetchVerifiedReferenceCandidates(
       });
     };
 
+    // Index music as metadata only. Audio editing uses files supplied by the user.
+    if (seed.sourceClass === 'C' || /song|music|guitar|jingle|ost\b/i.test(seed.title+' '+seed.audioUrl)) {
+      discoveredEvents.push({eventKey:seed.gameCode+':meta:'+seed.soundKey,gameCode,sourceId:seed.sourceId,
+        eventName:seed.eventName,tags:['metadata_only'],soundsetOrBank:seed.soundsetOrBank,
+        discoveredAt:new Date().toISOString(),originNote:'original_game_event',previewVerified:false});
+      continue;
+    }
     if (seenSoundIds.has(seed.soundKey)) {
       pushEvent(true);
       continue;
@@ -2487,7 +2494,7 @@ export async function runThemePrioritySourceAdapter(
     unreachableSources.push(...res.unreachableSources);
     updateEntry('cp-sounddb-api', {
       gameVersion: res.gameVersion,
-      acquisitionStatus: 'verified_live',
+      acquisitionStatus: res.discoveredEvents.length?'verified_live':'unavailable',
       verifiedAudioCount: res.verifiedAudioCount,
       failedDownloadCount: res.failedDownloadCount,
     });
@@ -2524,13 +2531,13 @@ export async function runThemePrioritySourceAdapter(
       unreachableSources.push(...refRes.unreachableSources);
       for (const [sid, counts] of Object.entries(refRes.countsBySourceId)) {
         updateEntry(sid, {
-          acquisitionStatus: 'verified_live',
+          acquisitionStatus: counts.ok?'verified_live':'unavailable',
           verifiedAudioCount: counts.ok,
           failedDownloadCount: counts.fail,
         });
       }
     }
-    summary = `GTA 6: ${explorerNote}; ${acquiredCandidates.length} doğrulanmış Resmî Fragman 2 OST referansı (Sınıf C — yalnızca referans) işlendi.`;
+    summary = `GTA 6: ${explorerNote}; ${acquiredCandidates.length} erişilebilir ses adayı (Sınıf C — yalnızca referans) işlendi.`;
   } else if (gameCode === 'rdr2') {
     let luaEventsCount = 0;
     try {
@@ -2559,7 +2566,7 @@ export async function runThemePrioritySourceAdapter(
       unreachableSources.push(...refRes.unreachableSources);
       for (const [sid, counts] of Object.entries(refRes.countsBySourceId)) {
         updateEntry(sid, {
-          acquisitionStatus: 'verified_live',
+          acquisitionStatus: counts.ok?'verified_live':'unavailable',
           verifiedAudioCount: counts.ok,
           failedDownloadCount: counts.fail,
         });
@@ -2599,7 +2606,7 @@ export async function runThemePrioritySourceAdapter(
       unreachableSources.push(...refRes.unreachableSources);
       for (const [sid, counts] of Object.entries(refRes.countsBySourceId)) {
         updateEntry(sid, {
-          acquisitionStatus: 'verified_live',
+          acquisitionStatus: counts.ok?'verified_live':'unavailable',
           verifiedAudioCount: counts.ok,
           failedDownloadCount: counts.fail,
         });
@@ -2637,7 +2644,7 @@ export async function runThemePrioritySourceAdapter(
       unreachableSources.push(...refRes.unreachableSources);
       for (const [sid, counts] of Object.entries(refRes.countsBySourceId)) {
         updateEntry(sid, {
-          acquisitionStatus: 'verified_live',
+          acquisitionStatus: counts.ok?'verified_live':'unavailable',
           verifiedAudioCount: counts.ok,
           failedDownloadCount: counts.fail,
         });
@@ -2683,7 +2690,7 @@ export async function runThemePrioritySourceAdapter(
       unreachableSources.push(...refRes.unreachableSources);
       for (const [sid, counts] of Object.entries(refRes.countsBySourceId)) {
         updateEntry(sid, {
-          acquisitionStatus: 'verified_live',
+          acquisitionStatus: counts.ok?'verified_live':'unavailable',
           verifiedAudioCount: counts.ok,
           failedDownloadCount: counts.fail,
         });

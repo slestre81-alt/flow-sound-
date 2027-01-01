@@ -108,29 +108,13 @@ export const GAME_THEMES: readonly GameThemeSpec[] = [
     targetStartCount: 3,
     targetEndCount: 3,
   },
-  {
-    code: 'paper',
-    idPrefix: 'PP',
-    name: 'Paper',
-    isPilot: false,
-    startIdentity:
-      'Minimal, organik piyano tuşu veya yumuşak doğal chime, dikkat dağıtmayan başlangıç.',
-    endIdentity:
-      'Temiz, sakin, doğal armonik piyano veya ahşap-metal chime çözülmesi.',
-    startSearchQueries: ['soft piano note', 'kalimba note', 'wooden chime soft'],
-    endSearchQueries: ['soft piano chord', 'warm chime chord', 'kalimba chord'],
-    officialReferenceNote:
-      'Paper teması için organik, doğal enstrüman kayıtları (CC0 / CC-BY) veya kullanıcı kayıtları taranır.',
-    targetStartCount: 3,
-    targetEndCount: 3,
-  },
 ] as const;
 
 export const GAME_THEME_MAP: Record<GameCode, GameThemeSpec> = Object.fromEntries(
   GAME_THEMES.map((theme) => [theme.code, theme])
 ) as Record<GameCode, GameThemeSpec>;
 
-export const TARGET_TOTAL_FILES = 42;
+export const TARGET_TOTAL_FILES = GAME_THEMES.length * 6;
 
 export const DURATION_RULES = {
   start: {

@@ -1,3 +1,5 @@
+> Önceki sürüme ait arşiv belgesidir. Güncel kullanım için README.md dosyasına bakın.
+
 # FLOW AI SOUND CURATOR — QA VERIFICATION & AUDIT REPORT
 
 **Report Timestamp:** 2026-12-18  

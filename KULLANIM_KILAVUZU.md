@@ -1,3 +1,5 @@
+> Önceki sürüme ait arşiv belgesidir. Güncel kullanım için README.md dosyasına bakın.
+
 # Flow Sound Curator — Kullanım Kılavuzu
 
 Flow Sound Curator; 7 tema (`Cyberpunk 2077`, `GTA 6`, `RDR2`, `The Witcher 3`, `Elden Ring`, `Death Stranding 2`, `Kağıt / Ahşap`) için ses adaylarını bulmanızı, tarayıcıda dinlemenizi, kesit almanızı ve Flow 3.1.0 uyumlu ZIP ses paketini indirmenizi sağlayan yerel katalog stüdyosudur.

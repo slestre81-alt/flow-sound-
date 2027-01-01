@@ -631,7 +631,7 @@ test('V3 prompts, weighted scoring, provenance class inference, and 35-event fil
 
   const staleDurationPattern =
     /(0\.5[–-]0\.[89]|1\.[234][–-]2\.[01]|1\.2[–-]1\.9|30[–-]1[34]0 ms|40[–-]150 ms|50[–-]180 ms)/;
-  for (const gc of ['cyberpunk', 'gta6', 'rdr2', 'witcher3', 'eldenring', 'ds2', 'paper'] as const) {
+  for (const gc of ['cyberpunk', 'gta6', 'rdr2', 'witcher3', 'eldenring', 'ds2'] as const) {
     const p = buildPass1NeonPrompt(gc, `${gc.toUpperCase()}-B01`, [], 1.0, { scope: 'PREMIUM' });
     assert.equal(
       staleDurationPattern.test(p),

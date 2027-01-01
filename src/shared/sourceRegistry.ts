@@ -1231,7 +1231,7 @@ export const INITIAL_SOURCE_REGISTRY: readonly SourceRegistryEntry[] = [
     failedDownloadCount: 1,
     failureReason: 'HTTP 403 (downloads.sonniss.com) + GB ölçekli ZIP.',
   },
-] as const;
+] .filter(entry=>entry.themeId!=='paper') as SourceRegistryEntry[];
 
 export function getRegistryForTheme(
   entries: readonly SourceRegistryEntry[],

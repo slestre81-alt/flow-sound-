@@ -4,7 +4,7 @@ import {
   EVENT_IMPORTANCE_MASTERING,
   FLOW_PLAYBACK_PROFILES,
   SOUND_EVENT_MAP,
-  getScopeEvents,
+  getScopeEvents, SOUND_EVENTS,
 } from '../shared/taxonomy';
 import { computeEffectiveClassBalance } from '../shared/rules';
 import type {
@@ -60,6 +60,11 @@ const SIMULATOR_CONTROLS: SimulatorControl[] = [
   { id: 'sim-notif', label: 'Yumuşak Bildirim', eventId: 'notification' },
 ];
 
+for(const event of SOUND_EVENTS){
+ if(!SIMULATOR_CONTROLS.some(control=>control.eventId===event.id)){
+   SIMULATOR_CONTROLS.push({id:'sim-'+event.id,label:event.labelTr,eventId:event.id});
+ }
+}
 const REALISTIC_SEQUENCE: Array<{ eventId: SoundEventId; labelTr: string; delayMs: number }> = [
   { eventId: 'ui_click', labelTr: 'Buton Tıkı', delayMs: 0 },
   { eventId: 'ui_open', labelTr: 'Panel Açılışı', delayMs: 420 },
@@ -191,6 +196,7 @@ export function InteractionSimulator({
       if (variantIndex) {
         const exact = finalsByEventAndSlot.map.get(`${eventId}:${variantIndex}`);
         if (exact) return { asset: exact };
+        if (SOUND_EVENT_MAP[eventId].variantCount>1) return {asset:null};
       }
       const directList = finalsByEventAndSlot.byEvent.get(eventId);
       if (directList && directList.length > 0) {
@@ -408,9 +414,9 @@ export function InteractionSimulator({
     }
   };
 
-  const scopeEvents = useMemo(() => getScopeEvents(scope), [scope]);
+  const scopeEvents = useMemo(() => getScopeEvents(scope,true), [scope]);
   const readyCount = useMemo(
-    () => scopeEvents.filter((ev) => resolveAssetForEvent(ev.id).asset !== null).length,
+    () => scopeEvents.filter(ev=>finals.filter(f=>(f.eventId??f.category)===ev.id).length>=ev.variantCount).length,
     [resolveAssetForEvent, scopeEvents]
   );
 
@@ -715,7 +721,7 @@ export function InteractionSimulator({
           const ready = asset !== null;
           return (
             <button
-              key={ctrl.id}
+              key={ctrl.id} disabled={!ready}
               type="button"
               title={
                 ready

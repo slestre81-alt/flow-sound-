@@ -278,13 +278,15 @@ export class AudioCacheManager {
       };
     }
 
+    if(candidate.originType==='original_soundtrack'||candidate.sourceClass==='C')
+      throw new Error('Müzik için yerel ses dosyanızı yükleyin.');
     if (!candidate.audioDownloadUrl) {
       throw new Error(`Aday ses için indirilebilir URL veya yerel dosya yok (${candidate.id}).`);
     }
 
     const wantPartial =
       params.mode === 'preview' &&
-      (candidate.originType === 'original_soundtrack' || (candidate.fileSizeBytes || 0) > 1024 * 1024);
+      ((candidate.fileSizeBytes || 0) > 1024 * 1024);
 
     const res = await this.httpClient.request(candidate.audioDownloadUrl, {
       timeoutMs: wantPartial ? 10_000 : 25_000,

@@ -203,7 +203,7 @@ export function CoverageMatrixDrawer({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#212633] bg-[#12151C] px-5 py-4">
           <div>
             <h2 id="matrix-drawer-title" className="text-base font-semibold text-[#F1F5F9]">
-              44 × 7 Kapsam Matrisi ve Kaynak Tavanları
+              44 × 6 Kapsam Matrisi ve Kaynak Tavanları
             </h2>
             <p className="mt-0.5 text-xs text-[#8D97AB]">
               Oyun içi (O), aynı serinin başka oyunu (D), soundboard (S) ve stok (K) dağılımı ·
@@ -348,7 +348,7 @@ export function CoverageMatrixDrawer({
           {loading && !matrix ? (
             <div className="flex h-48 items-center justify-center gap-2 text-xs text-[#9AA4B8]">
               <Loader2 className="h-4 w-4 animate-spin text-[#D99B38]" />
-              44 × 7 Matris hesaplanıyor...
+              44 × 6 Matris hesaplanıyor...
             </div>
           ) : matrix ? (
             <table className="w-full min-w-[1060px] border-separate border-spacing-1 text-xs">

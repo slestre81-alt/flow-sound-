@@ -23,7 +23,7 @@
     "packVersion": { "type": "string", "minLength": 1 },
     "generatedAt": { "type": "string", "format": "date-time" },
     "engine": { "type": "string" },
-    "analysisMode": { "const": "external-gemini-playground-neon" },
+    "analysisMode": { "enum": ["external-gemini-playground-neon","local-fx-mixed"] },
     "scope": { "enum": ["ESSENTIAL", "PREMIUM", "COMPLETE"] },
     "totalFiles": { "type": "integer", "minimum": 0 },
     "targetTotalFiles": { "type": "integer", "minimum": 1 },

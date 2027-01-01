@@ -688,6 +688,7 @@ export interface NeonImportValidationResult<T> {
 }
 
 export interface FinalSoundAsset {
+  fxVariation?:number;
   id: string; // e.g. CP_F01
   candidateId: string; // e.g. CP001
   gameCode: GameCode;
@@ -860,7 +861,7 @@ export interface ManifestFile {
   packVersion: string;
   generatedAt: string;
   engine: string;
-  analysisMode: 'external-gemini-playground-neon';
+  analysisMode: 'external-gemini-playground-neon' | 'local-fx-mixed';
   scope: CurationScope;
   totalFiles: number;
   targetTotalFiles: number;

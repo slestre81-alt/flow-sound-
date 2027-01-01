@@ -1,3 +1,5 @@
+> Önceki sürüme ait arşiv belgesidir. Güncel kullanım için README.md dosyasına bakın.
+
 # Sound Family Quality Report — Cyberpunk Pilot & 35-Event Architecture
 
 ## 1. Kapsam ve Tamlık Durumu
