@@ -1,0 +1,6 @@
+{
+  "name": "Flow AI Sound Curator",
+  "description": "Zero-API autonomous game audio collector, Audio Audition Reel generator, external Gemini Playground Neon protocol, and automated 48 kHz WAV mastering studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,0 +1,296 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://flow-sound-curator.local/schemas/manifest-3.1.0.schema.json",
+  "title": "Flow AI Sound Curator Pack Manifest v3.1.0",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "packId",
+    "packVersion",
+    "generatedAt",
+    "engine",
+    "analysisMode",
+    "scope",
+    "totalFiles",
+    "targetTotalFiles",
+    "missingEventIdsByTheme",
+    "playbackContract",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "3.1.0" },
+    "packId": { "type": "string", "minLength": 1 },
+    "packVersion": { "type": "string", "minLength": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "engine": { "type": "string" },
+    "analysisMode": { "const": "external-gemini-playground-neon" },
+    "scope": { "enum": ["ESSENTIAL", "PREMIUM", "COMPLETE"] },
+    "totalFiles": { "type": "integer", "minimum": 0 },
+    "targetTotalFiles": { "type": "integer", "minimum": 1 },
+    "missingEventIdsByTheme": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    },
+    "licensingSummary": {
+      "type": "object",
+      "description": "Opsiyonel ZIP/manifest lisans özeti: yalnızca kişisel kullanım kısıtlı dosya sayısı ve yolları.",
+      "properties": {
+        "totalEntries": { "type": "integer", "minimum": 0 },
+        "commercialSafeCount": { "type": "integer", "minimum": 0 },
+        "personalUseOnlyCount": { "type": "integer", "minimum": 0 },
+        "personalUseOnlyFiles": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "playbackContract": {
+      "type": "object",
+      "required": ["profiles", "preloadOnThemeSwitch", "maxPeakCeilingDbfs"],
+      "properties": {
+        "profiles": {
+          "type": "object",
+          "required": ["CALM", "PREMIUM", "IMMERSIVE"],
+          "additionalProperties": {
+            "type": "object",
+            "required": ["allowedClasses", "hoverEnabled", "masterVolumeMultiplier"],
+            "properties": {
+              "allowedClasses": {
+                "type": "array",
+                "items": { "enum": ["micro", "interaction", "functional", "signature"] }
+              },
+              "allowedEventIds": {
+                "type": "array",
+                "description": "Opsiyonel geriye dönük uyumlu olay izin listesi. Tanımlıysa (ör. CALM profilinde 8 odak döngüsü olayı: start, end, pause, resume, break_start, break_end, cycle_complete, long_break) oynatıcı yalnızca bu olay kimliklerini çalar; tanımlı değilse allowedClasses + hoverEnabled kurallarına düşer.",
+                "items": { "type": "string" }
+              },
+              "hoverEnabled": { "type": "boolean" },
+              "masterVolumeMultiplier": { "type": "number", "minimum": 0, "maximum": 2 }
+            }
+          }
+        },
+        "preloadOnThemeSwitch": { "type": "boolean" },
+        "maxPeakCeilingDbfs": { "type": "number", "maximum": -2.85 },
+        "aliasMap": {
+          "type": "object",
+          "description": "Opsiyonel yedek olay eşleme haritası (önerilen; zorunlu değil). Çekirdek ve Grup D (extended) eksik olaylarını mevcut temel olaylara eşler.",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "gameCode",
+          "category",
+          "eventId",
+          "eventClass",
+          "variantIndex",
+          "outputFilename",
+          "relativePath",
+          "sha256",
+          "sourceName",
+          "sourceUrl",
+          "originType",
+          "sourceClass",
+          "licenseInfo",
+          "licenseVerified",
+          "actualDurationSec",
+          "sampleRateHz",
+          "bitDepth",
+          "channels",
+          "relativePlaybackGainDb",
+          "embeddedGainDb",
+          "eventPriority",
+          "cooldownMs",
+          "polyphonyPolicy",
+          "loudnessMetrics",
+          "externalNeonEvaluation"
+        ],
+        "properties": {
+          "gameCode": { "enum": ["gta6", "cyberpunk", "rdr2", "witcher3", "eldenring", "ds2", "paper"] },
+          "category": {
+            "enum": ["start", "end", "micro", "interaction", "functional", "signature", "extended"],
+            "description": "start/end olayları kendi adını taşır; Grup D opsiyonel olayları 'extended', diğer 33 çekirdek olay ise önem sınıfını (micro, interaction, functional, signature) taşır."
+          },
+          "eventId": {
+            "enum": [
+              "ui_click",
+              "ui_select",
+              "ui_hover",
+              "ui_open",
+              "ui_close",
+              "ui_tab",
+              "ui_toggle_on",
+              "ui_toggle_off",
+              "ui_slider",
+              "ui_dropdown",
+              "ui_check",
+              "ui_save",
+              "ui_reset",
+              "start",
+              "end",
+              "pause",
+              "resume",
+              "cancel",
+              "break_start",
+              "break_end",
+              "breath_start",
+              "hyperfocus_alert",
+              "mindpark_add",
+              "return_focus",
+              "stuck_mode",
+              "theme_switch",
+              "app_welcome",
+              "deepfocus_enter",
+              "deepfocus_exit",
+              "fullscreen",
+              "media_import",
+              "backup_success",
+              "error",
+              "notification",
+              "library_open",
+              "last_10s_warning",
+              "long_break",
+              "cycle_complete",
+              "task_add",
+              "task_complete",
+              "task_delete",
+              "achievement",
+              "level_up",
+              "streak"
+            ]
+          },
+          "eventGroup": { "enum": ["micro_ui", "focus_cognitive", "system_atmospheric", "extended"] },
+          "eventClass": { "enum": ["micro", "interaction", "functional", "signature"] },
+          "variantIndex": {
+            "type": "integer",
+            "enum": [1, 2, 3],
+            "description": "start/end olayları için 1..3; tek-varyant çekirdek 33 olay ve opsiyonel Grup D olayları için 1."
+          },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "outputFilename": {
+            "type": "string",
+            "pattern": "^(cyberpunk|gta6|rdr2|witcher3|eldenring|ds2|paper)_[a-z0-9_]+_0[1-3]\\.wav$"
+          },
+          "relativePath": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "sourceClass": { "enum": ["A", "B", "C", "D", "E", "F"] },
+          "themeSourceRole": {
+            "enum": ["primary_organic"],
+            "description": "Opsiyonel: Paper gibi oyun dışı organik temalarda doğrulanmış açık lisanslı stok kayıtları için birincil tema kaynağı rolü."
+          },
+          "officialVerified": {
+            "type": "boolean",
+            "description": "Opsiyonel: Ticari OST kaydının yayıncı/kurumsal hesap tarafından doğrulandığını belirtir (false ise C-: ticari OST kaydı, yayıncı doğrulanmadı)."
+          },
+          "licenseVerified": { "type": "boolean" },
+          "personalUseOnly": {
+            "type": "boolean",
+            "description": "Opsiyonel: true ise dosya yalnızca kişisel kullanım içindir (Sınıf A/B/C orijinal oyun varlıkları için zorunlu true; Sınıf D ve Paper CC0 kayıtları için lisansa göre belirlenir)."
+          },
+          "sourceFormat": {
+            "type": "string",
+            "description": "Opsiyonel: FFprobe ile ölçülmüş kaynak ses format özeti (ör. 'ogg/opus 48kHz mono ~32kbps preview')."
+          },
+          "isPreview": {
+            "type": "boolean",
+            "description": "Opsiyonel: true ise kaynak dosya tam kayıpsız oyun varlığı değil, sıkıştırılmış önizleme (preview) akışından elde edilmiştir."
+          },
+          "sampleRateHz": { "const": 48000 },
+          "bitDepth": { "const": 16 },
+          "channels": { "enum": [1, 2] },
+          "relativePlaybackGainDb": {
+            "type": "number",
+            "const": 0,
+            "description": "Oynatıcı çalışma zamanı kazanç farkı (dB). v3.1.0 paketlerinde sınıf zayıflatması WAV dosyasına gömülü olduğundan her zaman 0'dır."
+          },
+          "embeddedGainDb": {
+            "type": "number",
+            "minimum": -24,
+            "maximum": 0,
+            "description": "Bilgi amaçlı: Mastering sırasında WAV dosyasına gerçekte gömülmüş olay sınıfı kazancı (-17 micro, -11 interaction, -6 functional, 0 signature + etkili denge). Oynatıcı tarafından tekrar uygulanmamalıdır."
+          },
+          "classBalanceDb": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 3,
+            "description": "Opsiyonel: Simülatör üzerinden gerçekte WAV dosyasına yansıtılmış sınıf göreli kazanç dengesi (dB). Tavan sınırlaması varsa effectiveClassBalanceDb ile eşittir."
+          },
+          "effectiveClassBalanceDb": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 3,
+            "description": "Opsiyonel: -3.0 dBFS master tavanı nedeniyle fiilen uygulanabilen sınıf dengesi farkı (dB)."
+          },
+          "requestedClassBalanceDb": {
+            "type": "number",
+            "minimum": -3,
+            "maximum": 3,
+            "description": "Opsiyonel: Kullanıcının simülatörde istediği ham sınıf dengesi (dB). Tavan aşıldıysa effectiveClassBalanceDb daha düşük veya 0 olabilir."
+          },
+          "eventPriority": { "enum": [1, 2, 3, 4] },
+          "cooldownMs": { "type": "integer", "minimum": 15 },
+          "polyphonyPolicy": { "enum": ["replace_same", "duck_lower", "exclusive", "throttle"] },
+          "coreLockMs": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 2000,
+            "description": "Opsiyonel: exclusive polifoni politikasında tam kilit uygulanacak çekirdek pencere süresi (varsayılan 400 ms). Bu pencereden sonra decay kuyruğu sırasında gelen functional sesler duck edilmiş kuyruğun üzerinde çalabilir."
+          },
+          "loudnessMetrics": {
+            "type": "object",
+            "required": ["peakDbfs", "rmsDbfs", "perceptualLufsApprox", "clippedSampleCount"],
+            "properties": {
+              "peakDbfs": { "type": "number", "maximum": -2.85 },
+              "rmsDbfs": { "type": "number" },
+              "perceptualLufsApprox": { "type": "number" },
+              "clippedSampleCount": { "const": 0 }
+            }
+          },
+          "externalNeonEvaluation": {
+            "type": "object",
+            "required": ["batchId", "candidateId", "score", "confidence", "referenceMatchStatus", "aestheticReason"],
+            "properties": {
+              "score": { "type": "number", "minimum": 0, "maximum": 100 },
+              "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+              "referenceIds": { "type": "array", "items": { "type": "string" } },
+              "referenceMatchStatus": { "enum": ["VERIFIED_REFERENCE_MATCHED", "UNVERIFIED_IDENTITY"] },
+              "referenceMatchWarning": {
+                "type": "string",
+                "description": "Opsiyonel: referansın targetEventHint olay türü ile adayın seçildiği eventId farklı olduğunda üretilen engelleyici olmayan uyarı notu."
+              }
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "eventId": { "enum": ["start", "end"] }
+          },
+          "required": ["eventId"]
+        },
+        "then": {
+          "properties": {
+            "variantIndex": { "enum": [1, 2, 3] },
+            "outputFilename": {
+              "pattern": "^(cyberpunk|gta6|rdr2|witcher3|eldenring|ds2|paper)_(start|end)_0[1-3]\\.wav$"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "variantIndex": { "const": 1 },
+            "outputFilename": {
+              "pattern": "^(cyberpunk|gta6|rdr2|witcher3|eldenring|ds2|paper)_[a-z0-9_]+_01\\.wav$"
+            }
+          }
+        }
+      }
+    }
+  }
+}
