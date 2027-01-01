@@ -1,3 +1,4 @@
+import {targets,screen,nearMatch} from './src/shared/witcherPilot';
 import AdmZip from 'adm-zip';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -89,8 +90,41 @@ async function startServer() {
     }
     next();
   });
+  app.post('/api/witcher3/review',async(req,res)=>{
+    const input=req.body??{};
+    const target=targets.find(t=>t.key===input.key);
+    const state=pipelineStore.getState();
+    if (state.activeJob?.status==='running'){
+      res.status(409).json({error:'Tarama sürüyor. Tamamlanınca tekrar dene.'});return;
+    }
+    const ws=state.themes.witcher3;
+    const cand=ws.candidates.find(c=>c.id===input.candidateId);
+    if(!target||!cand||!isValidSoundEventId(target.eventId)||input.attested!==true||cand.sha256!==input.sha){
+      res.status(400).json({error:'Kayıt veya onay geçersiz.'});return;
+    }
+    const consent = {
+      manual: input.manual===true, distinct: input.distinct===true,
+      moveFrom: typeof input.moveFrom==='string' ? input.moveFrom : '',
+      replace: typeof input.replace==='string' ? input.replace : ''
+    };
+    const reason=screen(target,cand,ws.finals,ws.candidates,consent);
+    if(reason||nearMatch(target,cand,ws.finals,ws.candidates)&&input.distinct!==true){
+      res.status(409).json({error:reason||'Yakın sesleri karşılaştır ve tekrar onayla.'});return;
+    }
+    busy=true;
+    try{
+      const result=await pipelineStore.assignCandidateSliceToEvent('witcher3',cand.id,{
+        eventId:target.eventId,variantIndex:target.variantIndex as 1|2|3,skipReels:true,
+        endSec:cand.dsp.durationSec,pilotKey:target.key, consent,
+      });
+      res.json({asset:result.asset});
+    }catch(error){res.status(400).json({error:error instanceof Error?error.message:'Atama başarısız.'});}
+    finally{busy=false;}
+  });
+
   app.post('/api/themes/:gameCode/complete',async(req,res)=>{
     const game=req.params.gameCode, scope=req.body?.scope;
+    if(game==='witcher3'){res.status(409).json({error:'Witcher 3 pilotunda otomatik sentez kapalı.'});return;}
     if(!isValidGameCode(game)||!isValidScope(scope)){res.status(400).json({error:'Tema veya kapsam geçersiz.'});return;}
     busy=true;
     const warnings:string[]=[];
@@ -1299,7 +1333,7 @@ async function startServer() {
     const scope = isValidScope(req.query.scope) ? req.query.scope : undefined;
 
     try {
-      const { buffer, verification } = await pipelineStore.exportZip(target, scope);
+      const { buffer, verification } = await pipelineStore.exportZip(target, scope, req.query.pilot==='1');
       if (!verification.valid) {
         res.status(500).json({
           error: `ZIP doğrulaması başarısız: ${verification.issues.join('; ')}`,

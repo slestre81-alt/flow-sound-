@@ -118,7 +118,7 @@ function computeThemeCoreSummary(
 
 export default function App() {
   const [serverState, setServerState] = useState<AppServerState | null>(null);
-  const [selectedGame, setSelectedGame] = useState<GameCode>('cyberpunk');
+  const [selectedGame, setSelectedGame] = useState<GameCode>('witcher3');
   const [selectedEventId, setSelectedEventId] = useState<SoundEventId>('start');
   const [backupEstimate, setBackupEstimate] = useState<BackupSizeEstimate | null>(null);
   const [backupClockMs, setBackupClockMs] = useState(() => Date.now());

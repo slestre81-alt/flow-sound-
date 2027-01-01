@@ -1,9 +1,8 @@
+import { computeSha256Hex, resolveConfinedPath } from './fileTools';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-  computeSha256Hex,
   detectAudioMagicBytes,
-  resolveConfinedPath,
   sanitizeFilename,
 } from '../shared/rules';
 import type { AudioCacheStats, CandidateAudio, GameCode } from '../shared/types';

@@ -1,5 +1,3 @@
-import crypto from 'node:crypto';
-import path from 'node:path';
 import { DURATION_RULES, GAME_THEME_MAP } from './themes';
 import { EVENT_IMPORTANCE_MASTERING, SOUND_EVENT_MAP } from './taxonomy';
 import type {
@@ -62,10 +60,6 @@ export const ALLOWED_AUDIO_HOSTS = new Set<string>([
 export function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
-}
-
-export function computeSha256Hex(buffer: Buffer): string {
-  return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
 export interface MagicByteCheckResult {
@@ -168,7 +162,7 @@ export function extractMaxCandidateNumber(
   // Matches exact candidate IDs (e.g. DS015) and disk filename prefixes (e.g. DS015_foo.mp3)
   const regex = new RegExp(`^${prefix}(\\d+)(?:$|[_.-])`);
   for (const raw of items) {
-    const base = path.basename(String(raw).replace(/[\\/]+/g, '/'));
+    const base = String(raw).split(/[\\/]+/).filter(Boolean).at(-1) ?? '';
     const match = base.match(regex);
     if (match) {
       const n = Number(match[1]);
@@ -1489,19 +1483,10 @@ export function validateExternalAudioUrl(rawUrl: string): {
   }
 }
 
-export function resolveConfinedPath(baseDir: string, untrustedSegment: string): string {
-  const normalizedBase = path.resolve(baseDir);
-  const resolved = path.resolve(normalizedBase, untrustedSegment);
-  if (resolved !== normalizedBase && !resolved.startsWith(normalizedBase + path.sep)) {
-    throw new Error('Geçersiz dosya yolu: dizin sınırı aşıldı.');
-  }
-  return resolved;
-}
-
 export function sanitizeFilename(name: string): string {
-  // Replace path separators BEFORE path.basename so titles like "Chord 1/3.mp3" never collapse to "3.mp3"
+  // Flatten path separators so titles like "Chord 1/3.mp3" never collapse to "3.mp3"
   const flattened = name.replace(/[\\/]+/g, '_').replace(/\.\.+/g, '_');
-  const base = path.basename(flattened).replace(/[^a-zA-Z0-9._-]/g, '_');
+  const base = flattened.replace(/[^a-zA-Z0-9._-]/g, '_');
   return base.slice(0, 120) || 'audio_file';
 }
 

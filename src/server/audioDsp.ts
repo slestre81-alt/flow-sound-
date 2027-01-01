@@ -1,3 +1,4 @@
+import { computeSha256Hex } from './fileTools';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -10,7 +11,7 @@ import type {
   SoundEventId,
   WavVerificationReport,
 } from '../shared/types';
-import { clamp, computeSha256Hex } from '../shared/rules';
+import { clamp } from '../shared/rules';
 import { EVENT_IMPORTANCE_MASTERING, SOUND_EVENT_MAP } from '../shared/taxonomy';
 
 const execFileAsync = promisify(execFile);
@@ -1194,6 +1195,7 @@ export async function masterSegmentToWav(
     relativeGainDb?: number;
     targetPerceptualLufs?: number;
     preserveChannels: number;
+    preserveWholeClip?: boolean;
     fadeInMs?: number;
     fadeOutMs?: number;
     signal?: AbortSignal;
@@ -1214,7 +1216,14 @@ export async function masterSegmentToWav(
   );
 
   const fullDsp = analyzePcmSignal(fullPcm, TARGET_SAMPLE_RATE, outChannels);
-  const snapped = snapCutPointsToSignal(
+  // A reviewed whole cue can contain several hits separated by silence.
+  // Do not infer an earlier ending for a file explicitly selected as one cue.
+  const frames = Math.floor(fullPcm.length / outChannels);
+  const snapped: SnappedCutResult = options.preserveWholeClip ? {
+    startFrame: 0, endFrame: frames,
+    startSec: 0, endSec: frames / TARGET_SAMPLE_RATE,
+    snappedToTransient: false, isContinuousOst: false, extendedForNaturalDecay: false,
+  } : snapCutPointsToSignal(
     fullPcm,
     TARGET_SAMPLE_RATE,
     outChannels,

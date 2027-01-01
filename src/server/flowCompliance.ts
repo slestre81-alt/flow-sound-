@@ -1,3 +1,4 @@
+import { computeSha256Hex } from './fileTools';
 import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -5,7 +6,6 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import {
   computeEffectiveClassBalance,
-  computeSha256Hex,
   evaluateDurationWindowStatus,
   findDuplicateFinalAssignments,
 } from '../shared/rules';

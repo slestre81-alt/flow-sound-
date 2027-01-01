@@ -1,3 +1,4 @@
+import { computeSha256Hex } from './fileTools';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -62,7 +63,7 @@ import {
 } from './catalogAdapters';
 import { runFlowComplianceAudit, validateManifestWithAjv } from './flowCompliance';
 import { validatePass1NeonJson, validatePass2ReviewJson } from '../shared/neonProtocol';
-import { computeOverlappingWindows, computeSha256Hex } from '../shared/rules';
+import { computeOverlappingWindows } from '../shared/rules';
 import { guessEventFromFilename } from '../shared/soundDictionary';
 import type { CandidateAudio, FinalSoundAsset, SoundEventId } from '../shared/types';
 

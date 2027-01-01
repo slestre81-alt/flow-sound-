@@ -688,6 +688,7 @@ export interface NeonImportValidationResult<T> {
 }
 
 export interface FinalSoundAsset {
+  pilotReview?: { key:string; masterSha:string; confirmedAt:string };
   fxVariation?:number;
   id: string; // e.g. CP_F01
   candidateId: string; // e.g. CP001

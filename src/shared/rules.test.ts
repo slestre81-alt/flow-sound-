@@ -1,3 +1,4 @@
+import { resolveConfinedPath } from '../server/fileTools';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -36,7 +37,6 @@ import {
   isStockOrGuitarStyleCandidate,
   isUnverifiedPersonalOriginalAllowed,
   resolveCandidateReliability,
-  resolveConfinedPath,
   resolvePersonalUseOnly,
   resolveThemeSourceRole,
   sanitizeFilename,

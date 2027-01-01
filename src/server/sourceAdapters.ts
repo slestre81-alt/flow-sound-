@@ -1,3 +1,4 @@
+import { computeSha256Hex } from './fileTools';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -6,7 +7,6 @@ import {
   allocateNextCandidateId,
   allocateNextReferenceId,
   computeOverlappingWindows,
-  computeSha256Hex,
   detectAudioMagicBytes,
   sanitizeFilename,
   validateExternalAudioUrl,

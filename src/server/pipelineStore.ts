@@ -1,3 +1,5 @@
+import { targets, screen, slotOf, nearMatch, type Consent } from '../shared/witcherPilot';
+import { computeSha256Hex, resolveConfinedPath } from './fileTools';
 import { renderEffect } from './themeEffects';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -20,7 +22,6 @@ import {
   classifySeriesGameMatch,
   computeEffectiveClassBalance,
   computeOverlappingWindows,
-  computeSha256Hex,
   detectAudioMagicBytes,
   evaluateAutoSelectEligibility,
   evaluateDurationWindowStatus,
@@ -32,7 +33,6 @@ import {
   isSoundtrackSliceAllowed,
   isUnverifiedPersonalOriginalAllowed,
   resolveCandidateReliability,
-  resolveConfinedPath,
   resolvePersonalUseOnly,
   resolveThemeSourceRole,
   sanitizeFilename,
@@ -2944,7 +2944,8 @@ export class PipelineStore {
 
   async exportZip(
     gameCodeOrThemes?: GameCode | GameCode[],
-    explicitScope?: CurationScope
+    explicitScope?: CurationScope,
+    pilotOnly=false
   ) {
     await this.init();
     const includedThemes: GameCode[] = Array.isArray(gameCodeOrThemes)
@@ -2955,7 +2956,8 @@ export class PipelineStore {
 
     const allFinals: FinalSoundAsset[] = includedThemes.flatMap(
       (gc) => this.themes[gc]?.finals ?? []
-    );
+    ).filter(f=>!pilotOnly||(f.gameCode==='witcher3'&&!!f.sha256&&f.pilotReview?.masterSha===f.sha256&&
+      f.pilotReview.key==='witcher3_'+(f.eventId??f.category)+'_0'+f.slotIndex));
 
     if (allFinals.length === 0) {
       throw new Error('ZIP oluşturmak için henüz hazırlanmış final WAV dosyası bulunmuyor.');
@@ -4120,6 +4122,8 @@ export class PipelineStore {
       fadeInMs?: number;
       fadeOutMs?: number;
       preserveNaturalDecay?: boolean;
+      pilotKey?:string;
+      consent?:Consent;
       skipReels?: boolean;
     }
   ): Promise<{
@@ -4132,6 +4136,10 @@ export class PipelineStore {
     const theme = GAME_THEME_MAP[gameCode];
     const candidate = resolved.candidate;
     const inputPath = resolved.filePath;
+    if (params.pilotKey && (!candidate.sha256 ||
+        computeSha256Hex(await fs.readFile(inputPath)) !== candidate.sha256)) {
+      throw new Error('Kaynak dosya değişmiş. Tekrar yükleyip dinle.');
+    }
 
     const eventId = params.eventId;
     const eventSpec = SOUND_EVENT_MAP[eventId];
@@ -4209,6 +4217,7 @@ export class PipelineStore {
       relativeGainDb,
       targetPerceptualLufs,
       preserveChannels: candidate.dsp.channels,
+      preserveWholeClip: Boolean(params.pilotKey),
       fadeInMs: params.fadeInMs,
       fadeOutMs: params.fadeOutMs,
     });
@@ -4220,11 +4229,21 @@ export class PipelineStore {
       );
     }
 
+    if(params.pilotKey){
+      const row=targets.find(t=>t.key===params.pilotKey);
+      const duration=mastered.verification.measuredDurationSec;
+      const repeated=workspace.finals.some(f=>f.candidateId!==candidateId && f.sha256===mastered.sha256);
+      const problem=gameCode!=='witcher3'||!row||row.eventId!==eventId||row.variantIndex!==params.variantIndex
+        ? 'Hedef geçersiz.'
+        : screen(row,candidate,workspace.finals,workspace.candidates,params.consent)
+          || (nearMatch(row,candidate,workspace.finals,workspace.candidates)&&!params.consent?.distinct
+            ? 'Benzerlik kontrolü gerekli.' : '');
+      if(problem||duration<eventSpec.hardMinSec||duration>eventSpec.hardMaxSec||repeated){
+        await fs.unlink(tempPath).catch(()=>{});
+        throw new Error(problem || (repeated ? 'Bu ses zaten kullanılıyor.' : 'İşlenen ses hedefin süre sınırları dışında.'));
+      }
+    }
     const cleanTitle = candidate.sourceTitle.replace(/&#x27;/gi, "'");
-    candidate.sourceTitle = cleanTitle;
-    candidate.status = 'selected_pass1';
-    candidate.rejectionReason = undefined;
-
     const reliability = resolveCandidateReliability({
       originType: candidate.originType,
       sourceClass: resolvedSourceClass,
@@ -4283,6 +4302,7 @@ export class PipelineStore {
       requestedClassBalanceDb:
         balance.requestedClassBalanceDb !== 0 ? balance.requestedClassBalanceDb : undefined,
       slotIndex: desiredSlot,
+      ...(params.pilotKey ? {pilotReview:{key:params.pilotKey,masterSha:mastered.sha256,confirmedAt:new Date().toISOString()}}:{}),
       outputFilename: tempFilename,
       relativeZipPath: '',
       sha256: mastered.sha256,
@@ -4354,6 +4374,13 @@ export class PipelineStore {
       },
       masteredAt: new Date().toISOString(),
     };
+
+    if(params.pilotKey){
+      return this.savePilotSelection(workspace,newAsset,tempPath,params.pilotKey);
+    }
+    candidate.sourceTitle = cleanTitle;
+    candidate.status = 'selected_pass1';
+    candidate.rejectionReason = undefined;
 
     const orderedEventIds: SoundEventId[] = [
       'start',
@@ -4492,6 +4519,59 @@ export class PipelineStore {
       finalsCount: finalAssets.length,
       pass2Reel: workspace.pass2Reel,
     };
+  }
+
+  // Only the destination master changes. Keep the old source on disk until
+  // persistence succeeds so a failed move never discards the prior choice.
+  private async savePilotSelection(ws:ThemeWorkspaceState,next:FinalSoundAsset,temp:string,key:string) {
+    const target=targets.find(t=>t.key===key)!;
+    const previous=ws.finals.find(f=>slotOf(target,f));
+    const moved=ws.finals.find(f=>f.candidateId===next.candidateId);
+    const name=formatEventFilename('witcher3',next.eventId!,next.slotIndex);
+    const destination=this.getMasteredFilePath('witcher3',name);
+    const backup=temp+'.bak';
+    const asset:FinalSoundAsset={
+      ...next,
+      outputFilename:name,
+      relativeZipPath:formatEventZipRelativePath('witcher3',next.eventId!,next.slotIndex),
+    };
+    const finals=[...ws.finals.filter(f=>f!==previous&&f!==moved),asset]
+      .sort((a,b)=>SOUND_EVENTS.findIndex(e=>e.id===(a.eventId??a.category))-
+        SOUND_EVENTS.findIndex(e=>e.id===(b.eventId??b.category))||a.slotIndex-b.slotIndex)
+      .map((f,i)=>({...f,id:'W3_F'+String(i+1).padStart(2,'0')}));
+    const candidates=ws.candidates.map(c=>{
+      if(c.id===asset.candidateId)return {...c,status:'selected_pass1' as const,rejectionReason:undefined};
+      if(c.id===previous?.candidateId&&!finals.some(f=>f.candidateId===c.id))
+        return {...c,status:'in_reel' as const};
+      return c;
+    });
+    const nextWorkspace={...ws,finals,candidates,lastMasteredAt:asset.masteredAt,pass2Reel:null,stressReel:null};
+    let saved=false,installed=false;
+    try{
+      if(previous){
+        await fs.copyFile(destination,backup);
+        saved=true;
+      }
+      await fs.rename(temp,destination);
+      installed=true;
+      this.themes.witcher3=nextWorkspace;
+      await this.persist();
+    }catch(e){
+      this.themes.witcher3=ws;
+      if(installed&&saved) await fs.rename(backup,destination);
+      else if(installed) await fs.unlink(destination).catch(()=>{});
+      else if(saved)await fs.unlink(backup).catch(()=>{});
+      await fs.unlink(temp).catch(()=>{});
+      throw e;
+    }
+    if(saved)await fs.unlink(backup).catch(()=>{});
+    for(const old of [previous,moved]){
+      if(old&&!finals.some(f=>f.outputFilename===old.outputFilename)){
+        await fs.unlink(this.getMasteredFilePath('witcher3',old.outputFilename)).catch(()=>{});
+      }
+    }
+    this.emit('state',this.getState());
+    return {asset:finals.find(f=>slotOf(target,f))!,finalsCount:finals.length,pass2Reel:null};
   }
 
   async setCandidatePreference(
@@ -5018,6 +5098,7 @@ export class PipelineStore {
    * Preserves locked slots always; preserves existing user slots when mode === 'fill_empty'.
    */
   async completeEffects(gameCode:GameCode,scope:CurationScope) {
+    if (gameCode === 'witcher3') throw new Error('Witcher 3 pilotunda otomatik sentez kapalı.');
     await this.init();
     if(!Object.hasOwn(GAME_THEME_MAP,gameCode))throw Error('Geçersiz tema');
     const ws=this.themes[gameCode];
@@ -5058,6 +5139,7 @@ export class PipelineStore {
     } = {}
   ) {
     const workspace = this.themes[gameCode];
+    if(gameCode==='witcher3')throw Error('Witcher 3 pilotunda kayıtları dinleyerek seçin.');
     const mode = options.mode ?? 'fill_empty';
     const gameOnlyMode =
       typeof options.gameOnlyMode === 'boolean'
@@ -5203,6 +5285,7 @@ export class PipelineStore {
     slotIndex: 1 | 2 | 3 = 1
   ) {
     const workspace = this.themes[gameCode];
+    if(gameCode==='witcher3')throw Error('Yeni adayı üstteki Witcher 3 panelinden seçin.');
     const current = workspace.finals.find(
       (f) => (f.eventId ?? f.category) === eventId && f.slotIndex === slotIndex
     );

@@ -1,3 +1,4 @@
+import { computeSha256Hex } from './fileTools';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
@@ -14,7 +15,6 @@ import {
 } from '../shared/taxonomy';
 import {
   computeEffectiveClassBalance,
-  computeSha256Hex,
   inferSourceAuthenticityClass,
   resolvePersonalUseOnly,
   resolveThemeSourceRole,

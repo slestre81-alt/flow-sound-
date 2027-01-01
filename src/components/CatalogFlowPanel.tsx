@@ -1,3 +1,4 @@
+import {WitcherPilot} from './WitcherPilot';
 import {CompletePack} from './CompletePack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -995,7 +996,8 @@ export function CatalogFlowPanel({
 
   return (
     <div className="space-y-4">
-      <CompletePack key={gameCode} game={gameCode} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning}/>
+      {gameCode==='witcher3' ? <WitcherPilot pool={candidates} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning} preview={getCandidatePreviewUrl} upload={()=>onOpenManualUpload()} select={onSelectEventId}/> :
+        <CompletePack key={gameCode} game={gameCode} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning}/>}
       {/* Scan Bar & Adapter Telemetry */}
       <div className="rounded-lg border border-[#212633] bg-[#12151C] px-4 py-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1190,7 +1192,7 @@ export function CatalogFlowPanel({
 
             <button
               type="button"
-              disabled={autoCurating || candidates.length === 0}
+              disabled={gameCode==='witcher3'||autoCurating || candidates.length === 0}
               onClick={() => void handleAutoCurateTheme()}
               className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#D99B38] px-3.5 text-xs font-semibold text-[#0B0D11] transition-colors hover:bg-[#E5AE4F] disabled:opacity-50"
             >
@@ -1199,7 +1201,7 @@ export function CatalogFlowPanel({
               ) : (
                 <Wand2 className="h-3.5 w-3.5" />
               )}
-              {autoCurating ? 'Kuruluyor...' : 'Temayı otomatik kur'}
+              {gameCode==='witcher3'?'Pilot üst panelde etkin':autoCurating ? 'Kuruluyor...' : 'Temayı otomatik kur'}
             </button>
 
             <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-[#2B3140] bg-[#161A23] px-3 text-xs text-[#E8ECF2]">
@@ -1630,7 +1632,7 @@ export function CatalogFlowPanel({
                 const rawCand = candidatesById.get(asset.candidateId);
                 const masteredUrl = `/api/audio/mastered/${asset.gameCode}/${encodeURIComponent(
                   asset.outputFilename
-                )}`;
+                )}?v=${asset.sha256??0}`;
                 const rawUrl = rawCand
                   ? getCandidatePreviewUrl(rawCand)
                   : `/api/catalog/candidate/${asset.gameCode}/${encodeURIComponent(
@@ -1759,7 +1761,7 @@ export function CatalogFlowPanel({
 
                         <button
                           type="button"
-                          disabled={removingSlotKey === slotKey}
+                          disabled={asset.isLocked||removingSlotKey === slotKey}
                           onClick={() => void handleRemoveSlot(selectedEventSpec.id, slotNum)}
                           title={`Slot 0${slotNum} kaldır`}
                           aria-label={`${selectedEventSpec.id} Slot 0${slotNum} kaldır`}
@@ -2151,7 +2153,6 @@ export function CatalogFlowPanel({
 
           {allCandidatesExpanded && (
             <div className="space-y-4">
-      <CompletePack key={gameCode} game={gameCode} finals={finals} refresh={onStateMutated} disabled={autoCurating||isScanning}/>
               {/* Filter Strip + Keyboard Shortcuts Legend */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
